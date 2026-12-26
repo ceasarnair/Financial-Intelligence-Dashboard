@@ -64,46 +64,69 @@ CATEGORIES = [
     "Manufacturing", "Technology", "Artificial Intelligence", "Semiconductors",
     "Data Centres", "Banking & Finance", "Commodities", "Property & Construction",
     "Energy & Utilities", "Healthcare", "Malaysia Economy", "Global Economy",
-    "Corporate News",
+    "Geopolitics & Trade", "Markets & Investing", "Corporate News",
 ]
 
 # Search feeds are used to discover links from the publishers listed below.
 # Google News RSS returns publisher attribution and links; we retain only
 # publications on this editorial allowlist. No paywall or access control is bypassed.
 TRUSTED_DOMAINS = {
-    "reuters.com", "bloomberg.com", "cnbc.com", "ft.com", "nikkei.com",
-    "channelnewsasia.com", "bernama.com", "thestar.com.my", "theedgemalaysia.com",
-    "nst.com.my", "malaymail.com", "thevibes.com", "mida.gov.my", "miti.gov.my",
-    "bnm.gov.my", "dosm.gov.my", "sc.com.my", "bursamalaysia.com",
+    # Global financial and general news agencies
+    "reuters.com", "bloomberg.com", "cnbc.com", "ft.com", "wsj.com",
+    "apnews.com", "bbc.com", "bbc.co.uk", "nytimes.com", "theguardian.com",
+    "economist.com", "marketwatch.com", "barrons.com", "fortune.com", "forbes.com",
+    "axios.com", "politico.com", "aljazeera.com", "scmp.com", "nikkei.com",
+    "asia.nikkei.com", "channelnewsasia.com", "straitstimes.com",
+    # Technology and sector publications
     "techcrunch.com", "technologyreview.com", "eetimes.com", "semiengineering.com",
-    "theregister.com", "wired.com", "theverge.com", "asia.nikkei.com",
-    "straitstimes.com", "thebusiness times.com", "wsj.com", "economist.com",
-    "forbes.com", "fortune.com", "apnews.com", "bbc.com", "bbc.co.uk",
+    "theregister.com", "wired.com", "theverge.com", "zdnet.com", "datacenterdynamics.com",
+    "computerworld.com", "siliconangle.com", "spectrum.ieee.org",
+    # Malaysian and regional business publications / official institutions
+    "bernama.com", "thestar.com.my", "theedgemalaysia.com", "nst.com.my",
+    "malaymail.com", "thevibes.com", "mida.gov.my", "miti.gov.my",
+    "bnm.gov.my", "dosm.gov.my", "sc.com.my", "bursamalaysia.com",
+    "theedgemarkets.com", "businesstimes.com.sg", "mas.gov.sg",
+    # Global official economic and energy sources
+    "imf.org", "worldbank.org", "oecd.org", "wto.org", "iea.org",
+    "eia.gov", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "bea.gov",
 }
 CATEGORY_QUERIES = {
-    "Manufacturing": '"manufacturing" OR "industrial production" OR factory Malaysia Asia',
-    "Technology": 'technology industry enterprise software Malaysia Asia',
-    "Artificial Intelligence": '"artificial intelligence" OR AI infrastructure enterprise',
-    "Semiconductors": 'semiconductor chip foundry packaging Malaysia Asia',
-    "Data Centres": '"data centre" OR "data center" investment Malaysia Asia',
-    "Banking & Finance": 'banking finance interest rates central bank Malaysia',
-    "Commodities": '"palm oil" OR crude oil OR LNG OR copper OR gold prices',
-    "Property & Construction": 'property construction infrastructure Malaysia contracts',
-    "Energy & Utilities": 'electricity utilities renewable energy grid Malaysia',
-    "Healthcare": 'healthcare pharmaceuticals medical technology industry',
-    "Malaysia Economy": 'Malaysia economy GDP inflation trade investment government',
-    "Global Economy": 'global economy inflation trade central banks tariffs',
-    "Corporate News": 'Malaysia listed company earnings acquisition contract Bursa',
+    "Manufacturing": '"manufacturing" OR "industrial production" OR factory OR supply chain',
+    "Technology": 'technology industry enterprise software cloud cybersecurity',
+    "Artificial Intelligence": '"artificial intelligence" OR "generative AI" OR AI investment',
+    "Semiconductors": 'semiconductor OR chipmaker OR foundry OR "chip packaging" OR wafer',
+    "Data Centres": '"data centre" OR "data center" OR hyperscaler OR cloud infrastructure',
+    "Banking & Finance": 'banks OR banking OR "central bank" OR interest rates OR credit OR bonds',
+    "Commodities": '"palm oil" OR crude oil OR LNG OR copper OR gold OR "iron ore" OR coal',
+    "Property & Construction": 'property OR real estate OR construction OR infrastructure OR REIT',
+    "Energy & Utilities": 'electricity OR utilities OR renewable energy OR power grid OR LNG',
+    "Healthcare": 'healthcare OR pharmaceuticals OR biotech OR medical devices OR hospitals',
+    "Malaysia Economy": 'Malaysia GDP OR inflation OR trade OR investment OR fiscal policy OR ringgit',
+    "Global Economy": 'global economy OR inflation OR tariffs OR trade OR recession OR monetary policy',
+    "Geopolitics & Trade": 'geopolitics OR sanctions OR tariffs OR trade war OR export controls OR shipping disruption',
+    "Markets & Investing": 'global markets OR stock markets OR equities OR bond yields OR currencies OR investor sentiment',
+    "Corporate News": 'earnings OR results OR merger OR acquisition OR capital expenditure OR corporate guidance',
 }
 
 
-def google_news_url(query: str) -> str:
+def google_news_url(query: str, edition: str = "global") -> str:
     from urllib.parse import quote_plus
-    q = quote_plus(f"({query}) when:7d")
-    return f"https://news.google.com/rss/search?q={q}&hl=en-MY&gl=MY&ceid=MY:en"
+    q = quote_plus(f"({query}) when:30d")
+    editions = {
+        "global": "hl=en-US&gl=US&ceid=US:en",
+        "malaysia": "hl=en-MY&gl=MY&ceid=MY:en",
+    }
+    return f"https://news.google.com/rss/search?q={q}&{editions[edition]}"
 
 
-FEEDS = [(category, google_news_url(query)) for category, query in CATEGORY_QUERIES.items()]
+# Two discovery editions per category widen coverage across global agencies and
+# Malaysia/ASEAN reporting. Results are still restricted to TRUSTED_DOMAINS.
+FEEDS = []
+for category, query in CATEGORY_QUERIES.items():
+    FEEDS.append((category, google_news_url(query, "global")))
+    FEEDS.append((category, google_news_url(f"({query}) AND (Malaysia OR ASEAN OR Asia)", "malaysia")))
+
+# Publisher RSS feeds add direct coverage alongside the wider agency search feeds.
 FEEDS += [
     ("Technology", "https://techcrunch.com/feed/"),
     ("Artificial Intelligence", "https://www.technologyreview.com/feed/"),
@@ -111,6 +134,7 @@ FEEDS += [
     ("Semiconductors", "https://semiengineering.com/feed/"),
     ("Technology", "https://www.theregister.com/headlines.atom"),
     ("Banking & Finance", "https://www.cnbc.com/id/10001147/device/rss/rss.html"),
+    ("Markets & Investing", "https://www.cnbc.com/id/100003114/device/rss/rss.html"),
     ("Technology", "https://www.cnbc.com/id/19854910/device/rss/rss.html"),
 ]
 
@@ -186,7 +210,7 @@ def ingest_news() -> dict[str, int]:
     added = 0
     skipped = 0
     errors = 0
-    cutoff = datetime.now(timezone.utc) - timedelta(days=8)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=31)
     with SessionLocal() as db:
         for category, feed_url in FEEDS:
             try:
@@ -194,7 +218,7 @@ def ingest_news() -> dict[str, int]:
                 response = requests.get(feed_url, timeout=18, headers={"User-Agent": "FinancialIntelligenceDashboard/1.0 (RSS reader)"})
                 response.raise_for_status()
                 feed = feedparser.parse(response.content)
-                for entry in feed.entries[:60]:
+                for entry in feed.entries[:100]:
                     link = str(getattr(entry, "link", "")).strip()
                     title = clean_text(str(getattr(entry, "title", "")))
                     if not link or not title:
@@ -300,7 +324,7 @@ def articles(
     category: str | None = None,
     hours: int = Query(default=24, ge=1, le=720),
     q: str | None = None,
-    limit: int = Query(default=100, ge=1, le=250),
+    limit: int = Query(default=150, ge=1, le=300),
 ) -> dict[str, Any]:
     cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
     with SessionLocal() as db:
