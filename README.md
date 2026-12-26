@@ -1,10 +1,10 @@
 # Financial Intelligence Dashboard
 
-A Malaysia-focused global business-news dashboard. It collects publisher RSS feeds, filters articles by time and category, stores the results, and can optionally use the OpenAI API to create concise summaries and conditional industry context.
+A Malaysia-focused global business-news dashboard. It collects publisher RSS feeds from global agencies, financial publications, Asia and Malaysia, filters articles by time and category, stores the results, and can optionally use the OpenAI API to create concise summaries and conditional industry context.
 
 ## Current MVP
 
-- 13 business and industry categories.
+- 15 business and market categories, including geopolitics & trade and markets & investing.
 - 3-hour, 6-hour, 12-hour, 24-hour, 48-hour, 7-day and 30-day filters.
 - Search, manual refresh, trending topic counts and importance labels.
 - Publisher allowlist to avoid presenting arbitrary sites as vetted sources.
@@ -39,7 +39,7 @@ Set OPENAI_API_KEY in your local environment to enable AI-generated summaries. K
 
 ## Render deployment
 
-The root render.yaml defines:
+The collector searches global and Malaysia/ASEAN editions for each category over a 30-day window, and includes a curated publisher allowlist covering Reuters, Bloomberg, CNBC, Financial Times, Wall Street Journal, Associated Press, BBC, Nikkei Asia, Channel NewsAsia, South China Morning Post, Malaysian business media and selected official economic institutions. Direct RSS feeds supplement the search feeds. The publisher allowlist is a practical editorial filter, not a guarantee of completeness or endorsement.\n\nThe root render.yaml defines:
 - A free-tier Python web service.
 - A PostgreSQL database (Render will show the selected plan and any cost in the Blueprint plan).
 - A cron job scheduled every 30 minutes.
