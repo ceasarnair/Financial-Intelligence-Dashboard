@@ -26,7 +26,7 @@ async function loadMeta() {
 }
 
 async function loadArticles() {
-  const params = new URLSearchParams({hours: state.hours, limit: 150});
+  const params = new URLSearchParams({hours: state.hours, limit: 250});
   if (state.category !== "All News") params.set("category", state.category);
   if (state.q) params.set("q", state.q);
   const box = $("news-feed");
