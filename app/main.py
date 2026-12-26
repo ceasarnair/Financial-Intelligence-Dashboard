@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+from contextlib import asynccontextmanager
 import hashlib
 import json
 import logging
@@ -241,8 +243,32 @@ def ingest_news() -> dict[str, int]:
     return {"added": added, "skipped": skipped, "errors": errors}
 
 
-app = FastAPI(title="Financial Intelligence Dashboard", version="0.1.0")
-Base.metadata.create_all(engine)
+async def scheduled_ingestion() -> None:
+    # Runs every 30 minutes while the web process is awake.
+    # On Render free instances, the process may spin down during inactivity.
+    while True:
+        await asyncio.sleep(int(os.getenv("INGEST_INTERVAL_SECONDS", "1800")))
+        try:
+            await asyncio.to_thread(ingest_news)
+        except Exception:
+            log.exception("Scheduled ingestion failed")
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    Base.metadata.create_all(engine)
+    task = asyncio.create_task(scheduled_ingestion())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="Financial Intelligence Dashboard", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
